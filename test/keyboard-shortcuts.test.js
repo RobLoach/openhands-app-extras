@@ -71,7 +71,7 @@ test('Alt+↑ and Alt+↓ open the previous and next conversation', async (t) =>
   assert.deepEqual(host.navigations, [`/conversations/${A}?backend=local`]);
 });
 
-test('Alt+↑ and Alt+↓ work from the message box too, but Alt+N does not', async (t) => {
+test('Alt+↑, Alt+↓ and Alt+N work from the message box too', async (t) => {
   const { page, host } = await start(t, {
     path: `/conversations/${A}`,
     body: BODY,
@@ -79,9 +79,22 @@ test('Alt+↑ and Alt+↓ work from the message box too, but Alt+N does not', as
   });
   const composer = page.document.querySelector('[data-testid="chat-input"]');
   assert.ok(press(page, 'ArrowDown', { altKey: true }, composer).defaultPrevented);
+  assert.ok(press(page, 'n', { altKey: true, code: 'KeyN' }, composer).defaultPrevented);
+
+  assert.deepEqual(host.navigations, [`/conversations/${B}?backend=local`, '/conversations']);
+});
+
+test("On a Mac, ⌥N still types its dead key in the message box", async (t) => {
+  const { page, host } = await start(t, {
+    path: `/conversations/${A}`,
+    body: BODY,
+    settings: ON,
+  });
+  Object.defineProperty(page.window.navigator, 'platform', { value: 'MacIntel' });
+  const composer = page.document.querySelector('[data-testid="chat-input"]');
   assert.equal(press(page, 'Dead', { altKey: true, code: 'KeyN' }, composer).defaultPrevented, false);
 
-  assert.deepEqual(host.navigations, [`/conversations/${B}?backend=local`]);
+  assert.deepEqual(host.navigations, []);
 });
 
 test('Alt+N starts a new chat, on any keyboard layout', async (t) => {

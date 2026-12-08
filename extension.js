@@ -2626,9 +2626,9 @@ function keyboardShortcuts(host) {
     });
   }
 
-  // Alt+↑, Alt+↓, Alt+Shift+↓, Alt+Delete and F2 work in the message box too, so
-  // you can move on from a conversation as you write; the others type text
-  // there.
+  // Alt+↑, Alt+↓, Alt+Shift+↓, Alt+N, Alt+Delete and F2 work in the message box
+  // too, so you can move on from a conversation as you write; the others type
+  // text there.
   function actionFor(event, inField) {
     if (event.ctrlKey || event.metaKey) return null;
     // Held down, Alt+↑ and Alt+↓ step on as the key repeats.
@@ -2642,7 +2642,8 @@ function keyboardShortcuts(host) {
   function onceActionFor(event, inField) {
     if (event.altKey) {
       if (event.shiftKey) return event.key === 'ArrowDown' ? openNeedingYou : null;
-      if (event.code === 'KeyN' && !inField) return () => host.navigate('/conversations');
+      // A Mac's ⌥N types a dead key for ñ in a field.
+      if (event.code === 'KeyN' && !(inField && isApple())) return () => host.navigate('/conversations');
       // A Mac's delete key is Backspace, though ⌥⌫ deletes a word in a field.
       const del = event.key === 'Delete' || (isApple() && event.key === 'Backspace' && !inField);
       if (del && openConversationId()) return deleteConversation;
