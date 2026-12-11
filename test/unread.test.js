@@ -328,3 +328,20 @@ test('splits a long sidebar into requests of at most 99 ids', async (t) => {
   assert.ok(sizes.every((size) => size <= 99), `request sizes ${sizes}`);
   assert.ok(sizes.includes(99), 'fills each request');
 });
+
+test("doesn't redraw the sidebar on focus while off", async (t) => {
+  const { page } = await open(t, { settings: {} });
+  let looked = 0;
+  for (const card of page.document.querySelectorAll('[data-testid="conversation-card"]')) {
+    const query = card.querySelector.bind(card);
+    card.querySelector = (selector) => {
+      looked += 1;
+      return query(selector);
+    };
+  }
+  page.window.dispatchEvent(new page.window.Event('focus'));
+  page.document.dispatchEvent(new page.window.Event('visibilitychange'));
+  await flush();
+
+  assert.equal(looked, 0);
+});

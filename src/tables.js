@@ -169,8 +169,9 @@ export function watchResponsiveTables() {
 
   return {
     refresh: apply,
+    // Switching off goes through refresh, so changes are ignored while off.
     onDomChange: (records) => {
-      if (!records || touchesTables(records)) apply();
+      if (settings.responsiveTables && (!records || touchesTables(records))) apply();
     },
     dispose: stop,
   };

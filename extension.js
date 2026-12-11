@@ -264,8 +264,9 @@ function unlockAudio() {
   const Context = window.AudioContext ?? window.webkitAudioContext;
   if (!Context) return 'Your browser does not support playing sounds.';
   audio ??= new Context();
-  // A refused resume leaves it suspended, which playChime() checks.
-  Promise.resolve(audio.resume?.()).catch(() => {});
+  // A refused resume leaves it suspended, which playChime() checks. Once
+  // running, key presses and clicks have nothing to unlock.
+  if (audio.state !== 'running') Promise.resolve(audio.resume?.()).catch(() => {});
   return null;
 }
 
@@ -1146,18 +1147,27 @@ function watchAgentStatus(host, loadConversations, checks, onRender) {
   }
 
   // Canvas rewrites the title on navigation, and may add icon links or reset
-  // their href; re-apply the badge to both.
+  // their href; re-apply the badge to both, while Tab status shows one.
   const headObserver = new MutationObserver(() => {
     favicon.apply();
     renderTitle();
   });
-  headObserver.observe(document.head, {
-    childList: true,
-    characterData: true,
-    subtree: true,
-    attributes: true,
-    attributeFilter: ['href'],
-  });
+  let observingHead = false;
+  function observeHead(on) {
+    if (on === observingHead) return;
+    observingHead = on;
+    if (!on) {
+      headObserver.disconnect();
+      return;
+    }
+    headObserver.observe(document.head, {
+      childList: true,
+      characterData: true,
+      subtree: true,
+      attributes: true,
+      attributeFilter: ['href'],
+    });
+  }
   document.addEventListener('visibilitychange', onReturn);
   window.addEventListener('focus', onReturn);
   window.addEventListener('blur', stopViewing);
@@ -1182,6 +1192,7 @@ function watchAgentStatus(host, loadConversations, checks, onRender) {
     refresh() {
       if (!counting()) unseenRuns.clear();
       render();
+      observeHead(settings.tabStatus);
       // A new interval checks at once too, so the next poll follows it.
       const next = [
         ...SWITCHES.filter((item) => item.status).map((item) => settings[item.key]),
@@ -1194,7 +1205,7 @@ function watchAgentStatus(host, loadConversations, checks, onRender) {
     },
     dispose() {
       disposed = true;
-      headObserver.disconnect();
+      observeHead(false);
       document.removeEventListener('visibilitychange', onReturn);
       window.removeEventListener('focus', onReturn);
       window.removeEventListener('blur', stopViewing);
@@ -1390,16 +1401,20 @@ function watchUnread(host, loadConversations, checks) {
     if (failed) throw failed;
   }
 
-  // Coming back to the tab sweeps again.
+  // Off, there are no markers to draw. Coming back to the tab sweeps again.
+  const onFocus = () => {
+    if (active) render();
+  };
   function onVisibility() {
+    if (!active) return;
     render();
-    if (!active || document.hidden) return;
+    if (document.hidden) return;
     sweptAt = -Infinity;
     checks.now();
   }
 
   document.addEventListener('visibilitychange', onVisibility);
-  window.addEventListener('focus', render);
+  window.addEventListener('focus', onFocus);
 
   return {
     check,
@@ -1437,7 +1452,7 @@ function watchUnread(host, loadConversations, checks) {
       active = false;
       state = null;
       document.removeEventListener('visibilitychange', onVisibility);
-      window.removeEventListener('focus', render);
+      window.removeEventListener('focus', onFocus);
       render();
     },
   };
@@ -1927,8 +1942,9 @@ function watchResponsiveTables() {
 
   return {
     refresh: apply,
+    // Switching off goes through refresh, so changes are ignored while off.
     onDomChange: (records) => {
-      if (!records || touchesTables(records)) apply();
+      if (settings.responsiveTables && (!records || touchesTables(records))) apply();
     },
     dispose: stop,
   };
@@ -3345,11 +3361,14 @@ function commandMenuConversations(host) {
   // Makes one of ours active, or with -1, hands it back to Canvas's own.
   function activate(index) {
     const field = input();
+    // Hovering one of Canvas's own takes it back, heard only meanwhile.
     if (active === -1 && index !== -1) {
       dim();
       canvasActive = field?.getAttribute('aria-activedescendant');
+      window.addEventListener('mousemove', onMouseMove, true);
     }
     if (index === -1 && active !== -1) {
+      window.removeEventListener('mousemove', onMouseMove, true);
       undim();
       if (canvasActive) field?.setAttribute('aria-activedescendant', canvasActive);
       else field?.removeAttribute('aria-activedescendant');
@@ -3391,8 +3410,8 @@ function commandMenuConversations(host) {
   // Lists the conversations that match what's typed, after Canvas's own
   // results, in place of its "No commands found" when there are some.
   function sync() {
-    const results = menu()?.querySelector(COMMAND_RESULTS);
-    if (!settings.commandMenuConversations || !results) {
+    const results = settings.commandMenuConversations && menu()?.querySelector(COMMAND_RESULTS);
+    if (!results) {
       clear();
       return;
     }
@@ -3459,19 +3478,16 @@ function commandMenuConversations(host) {
   }
 
   // Typing changes the query, which doesn't always change Canvas's results.
-  // Hovering one of Canvas's own options makes it active again.
   function onInput(event) {
     if (event.target === input()) sync();
   }
   function onMouseMove(event) {
-    if (active === -1) return;
     const target = event.target.closest?.('[role="option"]');
     if (target && !target.closest(`#${SECTION_ID}`) && target.closest(COMMAND_MENU)) activate(-1);
   }
 
   window.addEventListener('keydown', onKeyDown, true);
   window.addEventListener('input', onInput, true);
-  window.addEventListener('mousemove', onMouseMove, true);
   return {
     refresh: sync,
     onDomChange: sync,

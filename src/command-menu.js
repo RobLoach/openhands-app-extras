@@ -115,11 +115,14 @@ export function commandMenuConversations(host) {
   // Makes one of ours active, or with -1, hands it back to Canvas's own.
   function activate(index) {
     const field = input();
+    // Hovering one of Canvas's own takes it back, heard only meanwhile.
     if (active === -1 && index !== -1) {
       dim();
       canvasActive = field?.getAttribute('aria-activedescendant');
+      window.addEventListener('mousemove', onMouseMove, true);
     }
     if (index === -1 && active !== -1) {
+      window.removeEventListener('mousemove', onMouseMove, true);
       undim();
       if (canvasActive) field?.setAttribute('aria-activedescendant', canvasActive);
       else field?.removeAttribute('aria-activedescendant');
@@ -161,8 +164,8 @@ export function commandMenuConversations(host) {
   // Lists the conversations that match what's typed, after Canvas's own
   // results, in place of its "No commands found" when there are some.
   function sync() {
-    const results = menu()?.querySelector(COMMAND_RESULTS);
-    if (!settings.commandMenuConversations || !results) {
+    const results = settings.commandMenuConversations && menu()?.querySelector(COMMAND_RESULTS);
+    if (!results) {
       clear();
       return;
     }
@@ -229,19 +232,16 @@ export function commandMenuConversations(host) {
   }
 
   // Typing changes the query, which doesn't always change Canvas's results.
-  // Hovering one of Canvas's own options makes it active again.
   function onInput(event) {
     if (event.target === input()) sync();
   }
   function onMouseMove(event) {
-    if (active === -1) return;
     const target = event.target.closest?.('[role="option"]');
     if (target && !target.closest(`#${SECTION_ID}`) && target.closest(COMMAND_MENU)) activate(-1);
   }
 
   window.addEventListener('keydown', onKeyDown, true);
   window.addEventListener('input', onInput, true);
-  window.addEventListener('mousemove', onMouseMove, true);
   return {
     refresh: sync,
     onDomChange: sync,

@@ -414,18 +414,27 @@ export function watchAgentStatus(host, loadConversations, checks, onRender) {
   }
 
   // Canvas rewrites the title on navigation, and may add icon links or reset
-  // their href; re-apply the badge to both.
+  // their href; re-apply the badge to both, while Tab status shows one.
   const headObserver = new MutationObserver(() => {
     favicon.apply();
     renderTitle();
   });
-  headObserver.observe(document.head, {
-    childList: true,
-    characterData: true,
-    subtree: true,
-    attributes: true,
-    attributeFilter: ['href'],
-  });
+  let observingHead = false;
+  function observeHead(on) {
+    if (on === observingHead) return;
+    observingHead = on;
+    if (!on) {
+      headObserver.disconnect();
+      return;
+    }
+    headObserver.observe(document.head, {
+      childList: true,
+      characterData: true,
+      subtree: true,
+      attributes: true,
+      attributeFilter: ['href'],
+    });
+  }
   document.addEventListener('visibilitychange', onReturn);
   window.addEventListener('focus', onReturn);
   window.addEventListener('blur', stopViewing);
@@ -450,6 +459,7 @@ export function watchAgentStatus(host, loadConversations, checks, onRender) {
     refresh() {
       if (!counting()) unseenRuns.clear();
       render();
+      observeHead(settings.tabStatus);
       // A new interval checks at once too, so the next poll follows it.
       const next = [
         ...SWITCHES.filter((item) => item.status).map((item) => settings[item.key]),
@@ -462,7 +472,7 @@ export function watchAgentStatus(host, loadConversations, checks, onRender) {
     },
     dispose() {
       disposed = true;
-      headObserver.disconnect();
+      observeHead(false);
       document.removeEventListener('visibilitychange', onReturn);
       window.removeEventListener('focus', onReturn);
       window.removeEventListener('blur', stopViewing);

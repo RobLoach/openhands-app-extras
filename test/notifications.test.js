@@ -453,3 +453,31 @@ test('keeps only the newest 50 runs that ended while you were away', async (t) =
   assert.equal(kept.at(-1), A);
   assert.ok(!kept.includes(old[0]));
 });
+
+test('key presses only unlock the chime while it is still locked', async (t) => {
+  let context = null;
+  let resumes = 0;
+  const { page } = await start(t, {
+    settings: { notificationSounds: true },
+    before(page) {
+      page.window.AudioContext = class {
+        state = 'suspended';
+        constructor() {
+          context = this;
+        }
+        resume() {
+          resumes += 1;
+        }
+        close() {}
+      };
+    },
+  });
+  const press = () => page.window.dispatchEvent(new page.window.KeyboardEvent('keydown', { key: 'a' }));
+  press();
+  assert.equal(resumes, 1);
+
+  context.state = 'running';
+  press();
+  press();
+  assert.equal(resumes, 1);
+});

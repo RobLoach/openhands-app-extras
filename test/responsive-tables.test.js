@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { activateExtension, fakeHost, flush, setupPage } from './helpers.js';
+import { activateExtension, fakeHost, flush, setupPage, start } from './helpers.js';
 
 // A Markdown table as Canvas renders it, in its scroller, 300 pixels wide.
 // jsdom has no layout, so the table's width is given, and the scroller's is
@@ -236,4 +236,24 @@ test('gives a cell without a heading no label, and its full width', async (t) =>
   assert.equal(padded(status), true);
   assert.equal(padded(blank), false);
   assert.equal(padded(extra), false);
+});
+
+test("doesn't look for tables in the page's changes while off", async (t) => {
+  const { page } = await start(t);
+  let looked = 0;
+  const added = () => {
+    const node = page.document.createElement('div');
+    node.querySelector = () => {
+      looked += 1;
+      return null;
+    };
+    page.document.body.append(node);
+    return flush();
+  };
+  await added();
+  assert.equal(looked, 0);
+
+  await page.changeSettings({ responsiveTables: true });
+  await added();
+  assert.ok(looked > 0);
 });

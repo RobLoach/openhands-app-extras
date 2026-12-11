@@ -192,16 +192,20 @@ export function watchUnread(host, loadConversations, checks) {
     if (failed) throw failed;
   }
 
-  // Coming back to the tab sweeps again.
+  // Off, there are no markers to draw. Coming back to the tab sweeps again.
+  const onFocus = () => {
+    if (active) render();
+  };
   function onVisibility() {
+    if (!active) return;
     render();
-    if (!active || document.hidden) return;
+    if (document.hidden) return;
     sweptAt = -Infinity;
     checks.now();
   }
 
   document.addEventListener('visibilitychange', onVisibility);
-  window.addEventListener('focus', render);
+  window.addEventListener('focus', onFocus);
 
   return {
     check,
@@ -239,7 +243,7 @@ export function watchUnread(host, loadConversations, checks) {
       active = false;
       state = null;
       document.removeEventListener('visibilitychange', onVisibility);
-      window.removeEventListener('focus', render);
+      window.removeEventListener('focus', onFocus);
       render();
     },
   };

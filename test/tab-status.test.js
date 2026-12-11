@@ -268,3 +268,29 @@ test('stops following a run that was deleted', async (t) => {
   await page.wait(60_000);
   assert.equal(loads(), before);
 });
+
+test("only watches the tab's title and icon while it's on", async (t) => {
+  // The observers watching <head>.
+  const watching = new Set();
+  const { page } = await start(t, {
+    head: HEAD,
+    before(page) {
+      globalThis.MutationObserver = class extends page.window.MutationObserver {
+        observe(target, options) {
+          if (target === page.document.head) watching.add(this);
+          super.observe(target, options);
+        }
+        disconnect() {
+          watching.delete(this);
+          super.disconnect();
+        }
+      };
+    },
+  });
+  assert.equal(watching.size, 0);
+
+  await page.changeSettings({ tabStatus: true });
+  assert.equal(watching.size, 1);
+  await page.changeSettings({});
+  assert.equal(watching.size, 0);
+});

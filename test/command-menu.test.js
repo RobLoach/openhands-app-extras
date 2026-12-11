@@ -191,3 +191,17 @@ test('goes when the app is disposed', async (t) => {
 
   assert.deepEqual(listed(page), []);
 });
+
+test("doesn't look for the menu on page changes while off", async (t) => {
+  const { page } = await start(t, { body: SIDEBAR + menu('login') });
+  const looked = [];
+  const query = page.document.querySelector.bind(page.document);
+  page.document.querySelector = (selector) => {
+    looked.push(selector);
+    return query(selector);
+  };
+  page.mutate();
+  await flush();
+
+  assert.equal(looked.includes('[data-testid="command-menu"]'), false);
+});

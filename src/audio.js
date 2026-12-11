@@ -9,8 +9,9 @@ export function unlockAudio() {
   const Context = window.AudioContext ?? window.webkitAudioContext;
   if (!Context) return 'Your browser does not support playing sounds.';
   audio ??= new Context();
-  // A refused resume leaves it suspended, which playChime() checks.
-  Promise.resolve(audio.resume?.()).catch(() => {});
+  // A refused resume leaves it suspended, which playChime() checks. Once
+  // running, key presses and clicks have nothing to unlock.
+  if (audio.state !== 'running') Promise.resolve(audio.resume?.()).catch(() => {});
   return null;
 }
 
