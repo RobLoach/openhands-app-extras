@@ -20,6 +20,7 @@ import {
   TITLE_INPUT,
 } from '../src/canvas.js';
 import { CARD_TITLE } from '../src/unread.js';
+import { SCROLL_TO_BOTTOM } from '../src/shortcuts.js';
 import { CHAT, EVENT_TITLE, STATUS_ICON } from '../src/collapse-activity.js';
 import { MARKDOWN_TABLE } from '../src/tables.js';
 import { FAVICON_LINKS } from '../src/status.js';
@@ -87,6 +88,7 @@ const SELECTORS = [
   { name: 'Conversation title input', selector: TITLE_INPUT, pages: ['conversation'], always: false },
   { name: 'Event titles', selector: EVENT_TITLE, pages: ['conversation'], always: false },
   { name: 'Event status icons', selector: STATUS_ICON, pages: ['conversation'], always: false },
+  { name: 'Scroll to bottom button', selector: SCROLL_TO_BOTTOM, pages: ['conversation'], always: false },
   { name: 'Markdown tables', selector: MARKDOWN_TABLE, pages: ['conversation'], always: false },
   { name: 'Dialogs', selector: CANVAS_DIALOG, pages: SIDEBAR, always: false },
   { name: 'Dialog frames', selector: MODAL_FRAME, pages: SIDEBAR, always: false },

@@ -97,6 +97,31 @@ test("On a Mac, ⌥N still types its dead key in the message box", async (t) => 
   assert.deepEqual(host.navigations, []);
 });
 
+test("Alt+J presses Canvas's button down to the latest message, from the message box too", async (t) => {
+  const { page } = await start(t, {
+    path: `/conversations/${A}`,
+    body: `${BODY}<button data-testid="scroll-to-bottom"></button>`,
+    settings: ON,
+  });
+  let clicks = 0;
+  page.document.querySelector('[data-testid="scroll-to-bottom"]').addEventListener('click', () => (clicks += 1));
+  const composer = page.document.querySelector('[data-testid="chat-input"]');
+  assert.ok(press(page, 'j', { altKey: true, code: 'KeyJ' }).defaultPrevented);
+  assert.ok(press(page, 'j', { altKey: true, code: 'KeyJ' }, composer).defaultPrevented);
+
+  assert.equal(clicks, 2);
+});
+
+test('Alt+J is left alone at the latest message, and to a Mac\'s ∆ in the message box', async (t) => {
+  const { page } = await start(t, { path: `/conversations/${A}`, body: BODY, settings: ON });
+  assert.equal(press(page, 'j', { altKey: true, code: 'KeyJ' }).defaultPrevented, false);
+
+  page.document.body.insertAdjacentHTML('beforeend', '<button data-testid="scroll-to-bottom"></button>');
+  Object.defineProperty(page.window.navigator, 'platform', { value: 'MacIntel' });
+  const composer = page.document.querySelector('[data-testid="chat-input"]');
+  assert.equal(press(page, '∆', { altKey: true, code: 'KeyJ' }, composer).defaultPrevented, false);
+});
+
 test('Alt+N starts a new chat, on any keyboard layout', async (t) => {
   const { page, host } = await start(t, { body: BODY, settings: ON });
   // As on a Mac, where ⌥N types a dead key.

@@ -2427,6 +2427,8 @@ function confirmDialog({ title, description, confirm, cancel, onAnswer }) {
 // and a list of them on ?. Keys typed into a field are left alone, as are
 // ones Canvas already handled.
 const HELP_ID = 'openhands-extras-shortcuts';
+// Canvas's button down to the latest message, shown once you scroll up.
+const SCROLL_TO_BOTTOM = '[data-testid="scroll-to-bottom"]';
 const shortcutFailed = (error) => console.error('Extras: a keyboard shortcut failed.', error);
 // Where a conversation is in the sidebar, or -1.
 const indexOf = (conversations, id) => conversations.findIndex(({ key }) => key === id);
@@ -2455,6 +2457,7 @@ function shortcutList() {
     [`${alt} ↑`, 'Open the previous conversation in the sidebar'],
     [`${alt} ↓`, 'Open the next conversation in the sidebar'],
     [`${alt} ⇧ ↓`, 'Open the next conversation that needs you or is unread'],
+    [`${alt} J`, 'Jump to the latest message'],
     [`${alt} N`, 'Start a new chat'],
     [`${alt} ${isApple() ? '⌫' : 'Delete'}`, 'Delete the open conversation'],
     ['F2', 'Rename the open conversation'],
@@ -2626,7 +2629,7 @@ function keyboardShortcuts(host) {
     });
   }
 
-  // Alt+↑, Alt+↓, Alt+Shift+↓, Alt+N, Alt+Delete and F2 work in the message box
+  // Alt+↑, Alt+↓, Alt+Shift+↓, Alt+J, Alt+N, Alt+Delete and F2 work in the message box
   // too, so you can move on from a conversation as you write; the others type
   // text there.
   function actionFor(event, inField) {
@@ -2642,8 +2645,10 @@ function keyboardShortcuts(host) {
   function onceActionFor(event, inField) {
     if (event.altKey) {
       if (event.shiftKey) return event.key === 'ArrowDown' ? openNeedingYou : null;
-      // A Mac's ⌥N types a dead key for ñ in a field.
+      // A Mac's ⌥N types a dead key for ñ, and ⌥J ∆, in a field.
       if (event.code === 'KeyN' && !(inField && isApple())) return () => host.navigate('/conversations');
+      const jump = document.querySelector(SCROLL_TO_BOTTOM);
+      if (event.code === 'KeyJ' && jump && !(inField && isApple())) return () => jump.click();
       // A Mac's delete key is Backspace, though ⌥⌫ deletes a word in a field.
       const del = event.key === 'Delete' || (isApple() && event.key === 'Backspace' && !inField);
       if (del && openConversationId()) return deleteConversation;
