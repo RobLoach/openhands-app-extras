@@ -2,7 +2,7 @@
   "schema_version": 1,
   "name": "openhands-app-extras",
   "display_name": "Extras",
-  "version": "0.19.0",
+  "version": "0.20.0",
   "description": "Agent status in your tab and app icon, notifications, unread markers, keyboard shortcuts, a quieter chat and more.",
   "entrypoint": "extension.js",
   "contributes": {
