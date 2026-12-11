@@ -60,6 +60,12 @@ export const SWITCHES = [
     description: 'Hide the New Version Available box in the sidebar.',
   },
   {
+    key: 'commandMenuConversations',
+    group: 'Sidebar',
+    label: 'Conversations in command menu',
+    description: "Find the sidebar's conversations in the Ctrl+K command menu.",
+  },
+  {
     key: 'swipeSidebar',
     group: 'Sidebar',
     label: 'Swipe sidebar and panel',

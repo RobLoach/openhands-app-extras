@@ -92,6 +92,13 @@ export const CANVAS_DIALOG = '[aria-modal="true"]';
 export const TITLE = '[data-testid="conversation-name-title"]';
 export const TITLE_INPUT = '[data-testid="conversation-name-input"]';
 
+// Opens a link to a page of Canvas's, e.g. a sidebar conversation's, whose
+// query carries Canvas's backend.
+export function openLink(host, url) {
+  const basePath = new URL(canvasBase()).pathname;
+  host.navigate(`/${(url.pathname + url.search).slice(basePath.length)}`);
+}
+
 // The sidebar's conversations, in order: each card, its link, whose query
 // carries Canvas's backend, as in ?backend=…, and the conversation's key.
 // A card's link is read again only once it changes.

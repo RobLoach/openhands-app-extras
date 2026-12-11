@@ -23,6 +23,7 @@ import { STYLE_SWITCHES, styleSwitch } from './styles.js';
 import { appSidebarLink, SETTINGS_PAGE, settingsPage, watchCustomizeMenu } from './pages.js';
 import { keyboardShortcuts } from './shortcuts.js';
 import { swipeSidebar } from './swipe.js';
+import { commandMenuConversations } from './command-menu.js';
 
 // The running copy's dispose, on the page's window. Canvas disposes an app
 // before activating it again; should a copy still be running anyway, the new
@@ -158,6 +159,7 @@ export function activate(host) {
       () => installableApp(host),
       () => (collapseActivity = watchCollapseActivity((id) => agentStatus.statusOf(id))),
       () => keyboardShortcuts(host),
+      () => commandMenuConversations(host),
       swipeSidebar,
     ]) {
       features.push(start());

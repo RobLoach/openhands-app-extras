@@ -3,10 +3,10 @@
 import { el, FOCUS_RING, OWN_ATTR, UNREAD_ATTR } from './dom.js';
 import {
   CANVAS_DIALOG,
-  canvasBase,
   COMPOSER,
   conversationKey,
   openConversationId,
+  openLink,
   sidebarConversations,
   TITLE,
   TITLE_INPUT,
@@ -125,11 +125,7 @@ export function keyboardShortcuts(host) {
     selection?.addRange(range);
   }
 
-  // Opens a conversation by its sidebar link, which carries Canvas's backend.
-  function open(url) {
-    const basePath = new URL(canvasBase()).pathname;
-    host.navigate(`/${(url.pathname + url.search).slice(basePath.length)}`);
-  }
+  const open = (url) => openLink(host, url);
 
   // The sidebar conversation step after the open one, or the first or last
   // when none is open.

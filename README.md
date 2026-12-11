@@ -41,6 +41,7 @@ On a Mac, <kbd>Alt</kbd> is <kbd>⌥</kbd>. <kbd>Alt</kbd>+<kbd>↑</kbd>/<kbd>�
 | :-- | :-- |
 | **Hide command search** | Hides the "Search commands" button at the top of the sidebar. <kbd>Ctrl</kbd>/<kbd>⌘</kbd>+<kbd>K</kbd> still opens the command menu. |
 | **Hide update notice** | Hides the "New Version Available" box at the bottom of the sidebar. |
+| **Conversations in command menu** | Lets Canvas's <kbd>Ctrl</kbd>/<kbd>⌘</kbd>+<kbd>K</kbd> menu find the sidebar's conversations by their titles, after its own results. <kbd>↓</kbd> from its last result moves on to them, and <kbd>Enter</kbd> or a click opens one. |
 | **Swipe sidebar and panel** | On touch screens, a swipe right from the screen's left edge, or anywhere on a conversation's chat or the New chat page, opens the sidebar, and a swipe left on it closes it. A swipe left on the chat opens the side panel, and a swipe right closes it: on the chat, or where the panel is a page of its own, from the screen's edge or the panel's top bar. A quick flick works too. In Safari's tabs, the browser may take an edge swipe as Back first. |
 
 ### Notifications

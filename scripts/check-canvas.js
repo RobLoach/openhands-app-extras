@@ -21,6 +21,7 @@ import {
 } from '../src/canvas.js';
 import { CARD_TITLE } from '../src/unread.js';
 import { SCROLL_TO_BOTTOM } from '../src/shortcuts.js';
+import { COMMAND_MENU, COMMAND_RESULTS, COMMAND_SEARCH_INPUT } from '../src/command-menu.js';
 import { CHAT, EVENT_TITLE, STATUS_ICON } from '../src/collapse-activity.js';
 import { MARKDOWN_TABLE } from '../src/tables.js';
 import { FAVICON_LINKS } from '../src/status.js';
@@ -102,6 +103,10 @@ const SELECTORS = [
   { name: 'Side panel toggle', selector: PANEL_TOGGLE, pages: ['conversation'], always: true },
   { name: 'Side panel page top bar', selector: PANEL_PAGE_TOP, pages: ['conversation'], always: false },
   { name: 'Side panel page Back button', selector: PANEL_PAGE_BACK, pages: ['conversation'], always: false },
+  { name: 'Command menu', selector: COMMAND_MENU, pages: ['menu'], always: true },
+  { name: 'Command menu search', selector: `${COMMAND_MENU} ${COMMAND_SEARCH_INPUT}`, pages: ['menu'], always: true },
+  { name: 'Command menu results', selector: `${COMMAND_MENU} ${COMMAND_RESULTS}`, pages: ['menu'], always: true },
+  { name: 'Command menu close', selector: `${COMMAND_MENU} .command-menu-backdrop`, pages: ['menu'], always: true },
   { name: 'Customize Apps link', selector: CUSTOMIZE_APPS_LINK, pages: ['apps'], always: true },
 ];
 
@@ -197,6 +202,11 @@ try {
     fail(`Canvas's Agent Server at ${base.origin} rejected the session API key.`);
   }
   await check('home');
+  // The command menu, opened from the home page.
+  await page.keyboard.press(process.platform === 'darwin' ? 'Meta+k' : 'Control+k');
+  await page.waitForSelector(COMMAND_MENU, { timeout: 5000 }).catch(() => {});
+  await check('menu');
+  await page.keyboard.press('Escape');
 
   const id =
     process.env.CANVAS_CONVERSATION ||
