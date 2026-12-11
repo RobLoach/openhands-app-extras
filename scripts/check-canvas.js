@@ -223,6 +223,12 @@ try {
     ));
   if (id) {
     await open(`/conversations/${id}`, CHAT);
+    // Scrolled up, so Canvas shows its button down to the latest message.
+    await page.evaluate((chat) => {
+      const element = document.querySelector(chat);
+      if (element) element.scrollTop = 0;
+    }, CHAT);
+    await page.waitForTimeout(500);
     await check('conversation');
   }
 
