@@ -86,6 +86,18 @@ export function setTitle(text) {
 // The message box, and Canvas's dialogs.
 export const COMPOSER = '[data-testid="chat-input"]';
 export const CANVAS_DIALOG = '[aria-modal="true"]';
+export const MOBILE_DRAWER = '[data-testid="sidebar-mobile-drawer"]';
+
+// Whether a key or touch is in a field you type in, e.g. the message box.
+export const typing = (target) =>
+  !!target?.closest?.(
+    'input:not([type="checkbox"]):not([type="radio"]):not([type="button"]), textarea, select, [contenteditable]:not([contenteditable="false"])',
+  );
+
+// One of Canvas's dialogs, or this app's, is open: not the phone's sidebar
+// drawer, which newer Canvases make a modal dialog while it's open.
+export const dialogOpen = () =>
+  [...document.querySelectorAll(CANVAS_DIALOG)].some((dialog) => !dialog.matches(MOBILE_DRAWER));
 
 // The open conversation's title, at the top of the chat, which Canvas lets
 // you rename on a double-click, and its input while renaming.

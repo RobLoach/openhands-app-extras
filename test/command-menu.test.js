@@ -112,6 +112,34 @@ test("↓ from Canvas's last option moves on to the conversations, and ↑ goes 
   assert.equal(first.getAttribute('aria-selected'), 'false');
 });
 
+test("hovering one of Canvas's own options gives it back the highlight", async (t) => {
+  const { page } = await start(t, { body: SIDEBAR + menu('the'), settings: ON });
+  const canvasLast = page.document.getElementById('command-menu-option-runtime');
+  field(page).setAttribute('aria-activedescendant', canvasLast.id);
+  canvasLast.className = ACTIVE;
+  press(page, 'ArrowDown');
+  assert.doesNotMatch(canvasLast.className, new RegExp(ACTIVE));
+
+  canvasLast.dispatchEvent(new page.window.MouseEvent('mousemove', { bubbles: true }));
+  assert.equal(field(page).getAttribute('aria-activedescendant'), canvasLast.id);
+  assert.match(canvasLast.className, new RegExp(ACTIVE));
+  const [first] = page.document.querySelectorAll('#openhands-extras-command-conversations [role="option"]');
+  assert.equal(first.getAttribute('aria-selected'), 'false');
+});
+
+test("leaves Canvas's option as Canvas last drew it, when it changed it meanwhile", async (t) => {
+  const { page } = await start(t, { body: SIDEBAR + menu('the'), settings: ON });
+  const canvasLast = page.document.getElementById('command-menu-option-runtime');
+  field(page).setAttribute('aria-activedescendant', canvasLast.id);
+  canvasLast.className = ACTIVE;
+  press(page, 'ArrowDown');
+  // Canvas redraws it, e.g. as no longer its active one.
+  canvasLast.className = 'text-muted';
+
+  press(page, 'ArrowUp');
+  assert.equal(canvasLast.className, 'text-muted');
+});
+
 test('↓ goes straight to the conversations when Canvas found nothing', async (t) => {
   const { page } = await start(t, { body: SIDEBAR + menu('release', []), settings: ON });
   assert.ok(press(page, 'ArrowDown').defaultPrevented);

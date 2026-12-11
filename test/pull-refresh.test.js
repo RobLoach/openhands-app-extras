@@ -37,7 +37,6 @@ test('a pull down from the top reloads the installed app, showing a mark as it g
   const reloads = app(page);
   pull(page, { end: false });
   assert.ok(mark(page));
-  assert.ok(mark(page).hasAttribute('data-ready'));
 
   touch(page, 'touchend', 300, page.document.getElementById('message'));
   assert.equal(mark(page), null);
@@ -48,7 +47,7 @@ test('a short pull shows the mark, but lets go without reloading', async (t) => 
   const { page } = await start(t, { body: BODY, settings: ON });
   const reloads = app(page);
   pull(page, { to: 160, end: false });
-  assert.equal(mark(page).hasAttribute('data-ready'), false);
+  assert.ok(mark(page));
 
   touch(page, 'touchend', 160, page.document.getElementById('message'));
   assert.equal(mark(page), null);
@@ -81,6 +80,18 @@ test('leaves pulls that scroll something back up, or start in the message box or
   pull(page);
 
   assert.deepEqual(reloads, []);
+});
+
+test("pulls on the phone's open sidebar, which newer Canvases make a modal dialog", async (t) => {
+  const { page } = await start(t, { body: BODY, settings: ON });
+  const reloads = app(page);
+  page.document.body.insertAdjacentHTML(
+    'beforeend',
+    '<aside data-testid="sidebar-mobile-drawer" role="dialog" aria-modal="true"><p id="card">Chat</p></aside>',
+  );
+  pull(page, { target: page.document.getElementById('card') });
+
+  assert.deepEqual(reloads, [0]);
 });
 
 test('lets go of a pull that turns sideways or goes back up', async (t) => {

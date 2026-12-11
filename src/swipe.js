@@ -14,10 +14,9 @@
 // The chat and the New chat page leave out the message box, and the panel,
 // whose editor and terminal scroll sideways their own way.
 
-import { CANVAS_DIALOG, COMPOSER } from './canvas.js';
+import { COMPOSER, dialogOpen, MOBILE_DRAWER } from './canvas.js';
 import { CHAT } from './collapse-activity.js';
 import { settings } from './settings.js';
-import { MOBILE_DRAWER } from './styles.js';
 
 export const MOBILE_MENU_TOGGLE = '[data-testid="sidebar-mobile-menu-toggle"]';
 const MOBILE_DRAWER_OPEN = `${MOBILE_DRAWER}[aria-hidden="false"]`;
@@ -42,11 +41,6 @@ const FLICK_SPEED = 0.5;
 // Canvas's md breakpoint, where its rail replaces the drawer, in the
 // browser's own rem, as media queries are.
 const wide = () => !!window.matchMedia?.('(min-width: 48rem)').matches;
-
-// A dialog other than the drawer, which newer Canvases make a modal dialog
-// while it's open.
-const dialogOpen = () =>
-  [...document.querySelectorAll(CANVAS_DIALOG)].some((dialog) => !dialog.matches(MOBILE_DRAWER));
 
 // Whether something under a touch could scroll sideways as a swipe right, or
 // left, would scroll it, e.g. a wide table or code block, which keeps the

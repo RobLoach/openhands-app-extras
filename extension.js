@@ -208,6 +208,18 @@ function setTitle(text) {
 // The message box, and Canvas's dialogs.
 const COMPOSER = '[data-testid="chat-input"]';
 const CANVAS_DIALOG = '[aria-modal="true"]';
+const MOBILE_DRAWER = '[data-testid="sidebar-mobile-drawer"]';
+
+// Whether a key or touch is in a field you type in, e.g. the message box.
+const typing = (target) =>
+  !!target?.closest?.(
+    'input:not([type="checkbox"]):not([type="radio"]):not([type="button"]), textarea, select, [contenteditable]:not([contenteditable="false"])',
+  );
+
+// One of Canvas's dialogs, or this app's, is open: not the phone's sidebar
+// drawer, which newer Canvases make a modal dialog while it's open.
+const dialogOpen = () =>
+  [...document.querySelectorAll(CANVAS_DIALOG)].some((dialog) => !dialog.matches(MOBILE_DRAWER));
 
 // The open conversation's title, at the top of the chat, which Canvas lets
 // you rename on a double-click, and its input while renaming.
@@ -2221,7 +2233,6 @@ const MODAL_FRAME = '[role="dialog"][aria-modal="true"].fixed.inset-0 > .fixed.i
 const HOVER_PREVIEW = '[data-testid="conversation-card-preview"]';
 const FULL_HEIGHT_ROOT = '[data-testid="root-layout"].h-screen';
 const MOBILE_NAV_LINK = '[data-testid$="-navbar-mobile"] > a';
-const MOBILE_DRAWER = '[data-testid="sidebar-mobile-drawer"]';
 // Controls shown only on hover, and the hover preview's popup.
 const HOVER_SHOWN = '[class*="hover:opacity-100"]';
 const GROUP_HOVER_SHOWN = '[class*="group-hover"][class*=":visible"]';
@@ -2446,17 +2457,6 @@ const shortcutFailed = (error) => console.error('Extras: a keyboard shortcut fai
 // Where a conversation is in the sidebar, or -1.
 const indexOf = (conversations, id) => conversations.findIndex(({ key }) => key === id);
 const isApple = () => /Mac|iPhone|iPad/.test(window.navigator.platform ?? '');
-const typing = (target) =>
-  !!target?.closest?.(
-    'input:not([type="checkbox"]):not([type="radio"]):not([type="button"]), textarea, select, [contenteditable]:not([contenteditable="false"])',
-  );
-
-// One of Canvas's own dialogs, or this app's asking before a delete, which
-// keeps keys to itself.
-const canvasDialogOpen = () =>
-  [...document.querySelectorAll(CANVAS_DIALOG)].some(
-    (dialog) => !dialog.closest(`#${HELP_ID}`),
-  );
 
 // Opens the list of shortcuts, while Keyboard shortcuts runs.
 let showShortcuts = null;
@@ -2656,8 +2656,10 @@ function keyboardShortcuts(host) {
       if (event.shiftKey) return event.key === 'ArrowDown' ? openNeedingYou : null;
       // A Mac's ⌥N types a dead key for ñ, and ⌥J ∆, in a field.
       if (event.code === 'KeyN' && !(inField && isApple())) return () => host.navigate('/conversations');
-      const jump = document.querySelector(SCROLL_TO_BOTTOM);
-      if (event.code === 'KeyJ' && jump && !(inField && isApple())) return () => jump.click();
+      if (event.code === 'KeyJ' && !(inField && isApple())) {
+        const jump = document.querySelector(SCROLL_TO_BOTTOM);
+        return jump && (() => jump.click());
+      }
       // A Mac's delete key is Backspace, though ⌥⌫ deletes a word in a field.
       const del = event.key === 'Delete' || (isApple() && event.key === 'Backspace' && !inField);
       if (del && openConversationId()) return deleteConversation;
@@ -2685,7 +2687,7 @@ function keyboardShortcuts(host) {
     // Other fields keep their keys, e.g. Alt+↓ opening a list.
     if (inField && !event.target.closest(COMPOSER)) return;
     const action = actionFor(event, inField);
-    if (!action || canvasDialogOpen()) return;
+    if (!action || dialogOpen()) return;
     event.preventDefault();
     // A shortcut that fails, as it throws or rejects, says so in the console.
     new Promise((resolve) => resolve(action())).catch(shortcutFailed);
@@ -3125,11 +3127,6 @@ const FLICK_SPEED = 0.5;
 // browser's own rem, as media queries are.
 const wide = () => !!window.matchMedia?.('(min-width: 48rem)').matches;
 
-// A dialog other than the drawer, which newer Canvases make a modal dialog
-// while it's open.
-const dialogOpen = () =>
-  [...document.querySelectorAll(CANVAS_DIALOG)].some((dialog) => !dialog.matches(MOBILE_DRAWER));
-
 // Whether something under a touch could scroll sideways as a swipe right, or
 // left, would scroll it, e.g. a wide table or code block, which keeps the
 // swipe, as it starts: by the end, the browser may have scrolled it already.
@@ -3313,6 +3310,8 @@ function commandMenuConversations(host) {
   // While one of ours is active, Canvas's own active option looks inactive:
   // its element, and the classes we swapped for its own and its icon's.
   let dimmed = null;
+  // Canvas's own active option, by id, to give back to it.
+  let canvasActive = null;
 
   const menu = () => document.querySelector(COMMAND_MENU);
   const input = () => menu()?.querySelector(COMMAND_SEARCH_INPUT);
@@ -3348,14 +3347,12 @@ function commandMenuConversations(host) {
     const field = input();
     if (active === -1 && index !== -1) {
       dim();
-      field?.setAttribute('data-extras-canvas-active', field.getAttribute('aria-activedescendant') ?? '');
+      canvasActive = field?.getAttribute('aria-activedescendant');
     }
     if (index === -1 && active !== -1) {
       undim();
-      const previous = field?.getAttribute('data-extras-canvas-active');
-      if (previous) field.setAttribute('aria-activedescendant', previous);
+      if (canvasActive) field?.setAttribute('aria-activedescendant', canvasActive);
       else field?.removeAttribute('aria-activedescendant');
-      field?.removeAttribute('data-extras-canvas-active');
     }
     active = index;
     listed.options.forEach((element, i) => {
@@ -3380,6 +3377,8 @@ function commandMenuConversations(host) {
   }
 
   function clear() {
+    // Nothing listed, e.g. on every chat update while the menu is closed.
+    if (listed.query === null) return;
     if (active !== -1) activate(-1);
     section()?.remove();
     for (const element of menu()?.querySelectorAll(`${COMMAND_RESULTS} > [data-extras-hidden]`) ?? []) {
@@ -3507,8 +3506,7 @@ const installed = () =>
 // Pulls start from the top of whatever scrolls under the finger, and not in
 // a field, the terminal or a dialog, which keep their own touches.
 function canPull(target) {
-  if (target.closest?.(`input, textarea, select, ${COMPOSER}, .xterm, .monaco-editor`)) return false;
-  if (document.querySelector(CANVAS_DIALOG)) return false;
+  if (typing(target) || target.closest?.('.xterm, .monaco-editor') || dialogOpen()) return false;
   for (let element = target; element?.nodeType === Node.ELEMENT_NODE; element = element.parentElement) {
     if (element.scrollTop > 0) return false;
   }
@@ -3517,6 +3515,8 @@ function canPull(target) {
 
 function pullToRefresh() {
   let start = null;
+  // Whether the pull has gone far enough to reload.
+  let ready = false;
   const indicator = () => document.getElementById(INDICATOR_ID);
 
   function show(dy) {
@@ -3534,11 +3534,12 @@ function pullToRefresh() {
     const offset = progress * MAX_OFFSET_PX;
     mark.style.transform = `translate(-50%, ${offset - 40}px) rotate(${progress * 270}deg)`;
     mark.style.opacity = String(progress < 1 ? 0.4 + progress * 0.4 : 1);
-    mark.toggleAttribute('data-ready', progress >= 1);
+    ready = progress >= 1;
   }
 
   const reset = () => {
     start = null;
+    ready = false;
     indicator()?.remove();
   };
 
@@ -3563,10 +3564,10 @@ function pullToRefresh() {
     show(dy);
   };
   const onEnd = () => {
-    const ready = indicator()?.hasAttribute('data-ready');
+    const reload = ready;
     reset();
     // history.go(0) reloads, as location.reload() does.
-    if (ready) window.history.go(0);
+    if (reload) window.history.go(0);
   };
   const listeners = [
     ['touchstart', onStart],

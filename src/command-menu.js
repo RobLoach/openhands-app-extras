@@ -80,6 +80,8 @@ export function commandMenuConversations(host) {
   // While one of ours is active, Canvas's own active option looks inactive:
   // its element, and the classes we swapped for its own and its icon's.
   let dimmed = null;
+  // Canvas's own active option, by id, to give back to it.
+  let canvasActive = null;
 
   const menu = () => document.querySelector(COMMAND_MENU);
   const input = () => menu()?.querySelector(COMMAND_SEARCH_INPUT);
@@ -115,14 +117,12 @@ export function commandMenuConversations(host) {
     const field = input();
     if (active === -1 && index !== -1) {
       dim();
-      field?.setAttribute('data-extras-canvas-active', field.getAttribute('aria-activedescendant') ?? '');
+      canvasActive = field?.getAttribute('aria-activedescendant');
     }
     if (index === -1 && active !== -1) {
       undim();
-      const previous = field?.getAttribute('data-extras-canvas-active');
-      if (previous) field.setAttribute('aria-activedescendant', previous);
+      if (canvasActive) field?.setAttribute('aria-activedescendant', canvasActive);
       else field?.removeAttribute('aria-activedescendant');
-      field?.removeAttribute('data-extras-canvas-active');
     }
     active = index;
     listed.options.forEach((element, i) => {
@@ -147,6 +147,8 @@ export function commandMenuConversations(host) {
   }
 
   function clear() {
+    // Nothing listed, e.g. on every chat update while the menu is closed.
+    if (listed.query === null) return;
     if (active !== -1) activate(-1);
     section()?.remove();
     for (const element of menu()?.querySelectorAll(`${COMMAND_RESULTS} > [data-extras-hidden]`) ?? []) {

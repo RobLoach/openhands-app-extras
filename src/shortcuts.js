@@ -2,14 +2,15 @@
 
 import { el, FOCUS_RING, OWN_ATTR, UNREAD_ATTR } from './dom.js';
 import {
-  CANVAS_DIALOG,
   COMPOSER,
   conversationKey,
+  dialogOpen,
   openConversationId,
   openLink,
   sidebarConversations,
   TITLE,
   TITLE_INPUT,
+  typing,
 } from './canvas.js';
 import { confirmDialog } from './dialog.js';
 import { settings } from './settings.js';
@@ -24,17 +25,6 @@ const shortcutFailed = (error) => console.error('Extras: a keyboard shortcut fai
 // Where a conversation is in the sidebar, or -1.
 const indexOf = (conversations, id) => conversations.findIndex(({ key }) => key === id);
 const isApple = () => /Mac|iPhone|iPad/.test(window.navigator.platform ?? '');
-const typing = (target) =>
-  !!target?.closest?.(
-    'input:not([type="checkbox"]):not([type="radio"]):not([type="button"]), textarea, select, [contenteditable]:not([contenteditable="false"])',
-  );
-
-// One of Canvas's own dialogs, or this app's asking before a delete, which
-// keeps keys to itself.
-const canvasDialogOpen = () =>
-  [...document.querySelectorAll(CANVAS_DIALOG)].some(
-    (dialog) => !dialog.closest(`#${HELP_ID}`),
-  );
 
 // Opens the list of shortcuts, while Keyboard shortcuts runs.
 export let showShortcuts = null;
@@ -234,8 +224,10 @@ export function keyboardShortcuts(host) {
       if (event.shiftKey) return event.key === 'ArrowDown' ? openNeedingYou : null;
       // A Mac's ⌥N types a dead key for ñ, and ⌥J ∆, in a field.
       if (event.code === 'KeyN' && !(inField && isApple())) return () => host.navigate('/conversations');
-      const jump = document.querySelector(SCROLL_TO_BOTTOM);
-      if (event.code === 'KeyJ' && jump && !(inField && isApple())) return () => jump.click();
+      if (event.code === 'KeyJ' && !(inField && isApple())) {
+        const jump = document.querySelector(SCROLL_TO_BOTTOM);
+        return jump && (() => jump.click());
+      }
       // A Mac's delete key is Backspace, though ⌥⌫ deletes a word in a field.
       const del = event.key === 'Delete' || (isApple() && event.key === 'Backspace' && !inField);
       if (del && openConversationId()) return deleteConversation;
@@ -263,7 +255,7 @@ export function keyboardShortcuts(host) {
     // Other fields keep their keys, e.g. Alt+↓ opening a list.
     if (inField && !event.target.closest(COMPOSER)) return;
     const action = actionFor(event, inField);
-    if (!action || canvasDialogOpen()) return;
+    if (!action || dialogOpen()) return;
     event.preventDefault();
     // A shortcut that fails, as it throws or rejects, says so in the console.
     new Promise((resolve) => resolve(action())).catch(shortcutFailed);

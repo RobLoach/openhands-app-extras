@@ -2,6 +2,7 @@
 // sidebar's Hide switches, Mobile fixes and the accessibility settings.
 
 import { removeElement, setStyle } from './dom.js';
+import { MOBILE_DRAWER } from './canvas.js';
 import { optionValue, settings } from './settings.js';
 
 // The chat thread is the only max-w-200 element that is also h-full, so the
@@ -49,7 +50,6 @@ export const MODAL_FRAME = '[role="dialog"][aria-modal="true"].fixed.inset-0 > .
 export const HOVER_PREVIEW = '[data-testid="conversation-card-preview"]';
 export const FULL_HEIGHT_ROOT = '[data-testid="root-layout"].h-screen';
 export const MOBILE_NAV_LINK = '[data-testid$="-navbar-mobile"] > a';
-export const MOBILE_DRAWER = '[data-testid="sidebar-mobile-drawer"]';
 // Controls shown only on hover, and the hover preview's popup.
 export const HOVER_SHOWN = '[class*="hover:opacity-100"]';
 export const GROUP_HOVER_SHOWN = '[class*="group-hover"][class*=":visible"]';

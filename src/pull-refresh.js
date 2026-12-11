@@ -4,7 +4,7 @@
 // far enough reloads the page. Browser tabs keep their own.
 
 import { el, OWN_ATTR } from './dom.js';
-import { CANVAS_DIALOG, COMPOSER } from './canvas.js';
+import { dialogOpen, typing } from './canvas.js';
 import { settings } from './settings.js';
 
 const INDICATOR_ID = 'openhands-extras-pull-refresh';
@@ -23,8 +23,7 @@ const installed = () =>
 // Pulls start from the top of whatever scrolls under the finger, and not in
 // a field, the terminal or a dialog, which keep their own touches.
 function canPull(target) {
-  if (target.closest?.(`input, textarea, select, ${COMPOSER}, .xterm, .monaco-editor`)) return false;
-  if (document.querySelector(CANVAS_DIALOG)) return false;
+  if (typing(target) || target.closest?.('.xterm, .monaco-editor') || dialogOpen()) return false;
   for (let element = target; element?.nodeType === Node.ELEMENT_NODE; element = element.parentElement) {
     if (element.scrollTop > 0) return false;
   }
@@ -33,6 +32,8 @@ function canPull(target) {
 
 export function pullToRefresh() {
   let start = null;
+  // Whether the pull has gone far enough to reload.
+  let ready = false;
   const indicator = () => document.getElementById(INDICATOR_ID);
 
   function show(dy) {
@@ -50,11 +51,12 @@ export function pullToRefresh() {
     const offset = progress * MAX_OFFSET_PX;
     mark.style.transform = `translate(-50%, ${offset - 40}px) rotate(${progress * 270}deg)`;
     mark.style.opacity = String(progress < 1 ? 0.4 + progress * 0.4 : 1);
-    mark.toggleAttribute('data-ready', progress >= 1);
+    ready = progress >= 1;
   }
 
   const reset = () => {
     start = null;
+    ready = false;
     indicator()?.remove();
   };
 
@@ -79,10 +81,10 @@ export function pullToRefresh() {
     show(dy);
   };
   const onEnd = () => {
-    const ready = indicator()?.hasAttribute('data-ready');
+    const reload = ready;
     reset();
     // history.go(0) reloads, as location.reload() does.
-    if (ready) window.history.go(0);
+    if (reload) window.history.go(0);
   };
   const listeners = [
     ['touchstart', onStart],
