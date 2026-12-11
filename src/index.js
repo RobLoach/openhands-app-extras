@@ -24,6 +24,7 @@ import { appSidebarLink, SETTINGS_PAGE, settingsPage, watchCustomizeMenu } from 
 import { keyboardShortcuts } from './shortcuts.js';
 import { swipeSidebar } from './swipe.js';
 import { commandMenuConversations } from './command-menu.js';
+import { pullToRefresh } from './pull-refresh.js';
 
 // The running copy's dispose, on the page's window. Canvas disposes an app
 // before activating it again; should a copy still be running anyway, the new
@@ -161,6 +162,7 @@ export function activate(host) {
       () => keyboardShortcuts(host),
       () => commandMenuConversations(host),
       swipeSidebar,
+      pullToRefresh,
     ]) {
       features.push(start());
     }
