@@ -152,6 +152,24 @@ test("uses Canvas's translations for the page's language", async (t) => {
   assert.deepEqual(shown(page), ['Denkt nach']);
 });
 
+test('keeps English for translations that are not text', async (t) => {
+  const page = openChat(t, [item(row('Running <strong>ls</strong>'))]);
+  page.document.documentElement.lang = 'de';
+  globalThis.fetch = async () => ({
+    ok: true,
+    json: async () => ({ ACTION_MESSAGE$RUN: { one: 'Führt aus' }, THINKING$TITLE: 7 }),
+  });
+  await activateExtension(page, fakeHost());
+  await flush();
+  assert.deepEqual(shown(page), ['Thinking']);
+
+  page.document.documentElement.lang = 'fr';
+  globalThis.fetch = async () => ({ ok: true, json: async () => null });
+  page.mutate();
+  await flush();
+  assert.deepEqual(shown(page), ['Thinking']);
+});
+
 test("fetches translations under Canvas's base path", async (t) => {
   const page = openChat(t, [item(row('Running <strong>ls</strong>'))]);
   page.document.documentElement.lang = 'fr';

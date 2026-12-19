@@ -1513,17 +1513,21 @@ function foldLabels(language, onLoad) {
   if (!foldLabelsByLanguage.has(language)) {
     foldLabelsByLanguage.set(language, ENGLISH_FOLD_LABELS);
     if (language !== 'en') {
-      canvasTranslations(language).then((translated) => {
-        foldLabelsByLanguage.set(language, {
-          title: labelPattern(
-            Object.entries(FOLD_LABELS).map(
-              ([key, label]) => translated[key] ?? label,
+      // Only text counts as a translation, and English stays if they fail
+      // to load.
+      canvasTranslations(language)
+        .then((translated) => {
+          const text = (key, english) =>
+            typeof translated?.[key] === 'string' ? translated[key] : english;
+          foldLabelsByLanguage.set(language, {
+            title: labelPattern(
+              Object.entries(FOLD_LABELS).map(([key, label]) => text(key, label)),
             ),
-          ),
-          thinking: translated[THINKING_KEY] ?? ENGLISH_FOLD_LABELS.thinking,
-        });
-        onLoad();
-      });
+            thinking: text(THINKING_KEY, ENGLISH_FOLD_LABELS.thinking),
+          });
+          onLoad();
+        })
+        .catch(() => {});
     }
   }
   return foldLabelsByLanguage.get(language);
