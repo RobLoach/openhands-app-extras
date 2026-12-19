@@ -82,6 +82,22 @@ test('leaves pulls that scroll something back up, or start in the message box or
   assert.deepEqual(reloads, []);
 });
 
+test('leaves pulls while the message box holds a message not sent yet', async (t) => {
+  const { page } = await start(t, { body: BODY, settings: ON });
+  const reloads = app(page);
+  const composer = page.document.querySelector('[data-testid="chat-input"]');
+  composer.textContent = 'Half a thought';
+  pull(page);
+  assert.equal(mark(page), null);
+
+  composer.textContent = '  ';
+  pull(page, { end: false });
+  composer.textContent = 'Typed mid-pull';
+  touch(page, 'touchend', 300, page.document.getElementById('message'));
+
+  assert.deepEqual(reloads, []);
+});
+
 test("pulls on the phone's open sidebar, which newer Canvases make a modal dialog", async (t) => {
   const { page } = await start(t, { body: BODY, settings: ON });
   const reloads = app(page);

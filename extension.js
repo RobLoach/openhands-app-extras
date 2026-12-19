@@ -3519,10 +3519,17 @@ const installed = () =>
   !!window.matchMedia?.('(display-mode: standalone), (display-mode: fullscreen)').matches ||
   window.navigator.standalone === true;
 
+// A message typed but not sent yet, which a reload would lose.
+function drafting() {
+  const composer = document.querySelector(COMPOSER);
+  return !!(composer?.value ?? composer?.textContent)?.trim();
+}
+
 // Pulls start from the top of whatever scrolls under the finger, and not in
-// a field, the terminal or a dialog, which keep their own touches.
+// a field, the terminal or a dialog, which keep their own touches, or while
+// the message box holds a draft.
 function canPull(target) {
-  if (typing(target) || target.closest?.('.xterm, .monaco-editor') || dialogOpen()) return false;
+  if (typing(target) || target.closest?.('.xterm, .monaco-editor') || dialogOpen() || drafting()) return false;
   for (let element = target; element?.nodeType === Node.ELEMENT_NODE; element = element.parentElement) {
     if (element.scrollTop > 0) return false;
   }
@@ -3580,7 +3587,7 @@ function pullToRefresh() {
     show(dy);
   };
   const onEnd = () => {
-    const reload = ready;
+    const reload = ready && !drafting();
     reset();
     // history.go(0) reloads, as location.reload() does.
     if (reload) window.history.go(0);
