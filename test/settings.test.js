@@ -551,6 +551,20 @@ test("lists other apps' settings pages after Extras in Customize's menu", async 
   assert.equal(menuLinks(page).length, 6);
 });
 
+test("copies another app's icon as it is, rather than parsing it again", async (t) => {
+  const { page } = await openSettings(t, {
+    body: appLink('openhands-app-voice', 'Voice') + appLink('openhands-app-extras', 'Extras'),
+    // Parsed again, an HTML element in an SVG would land outside it.
+    before(page) {
+      page.document.querySelector('svg').append(page.document.createElement('b'));
+    },
+  });
+
+  const icon = menuLinks(page).at(-1).querySelector('svg');
+  assert.equal(icon.getAttribute('width'), '16');
+  assert.ok(icon.querySelector('b'));
+});
+
 test("lists nothing more in Customize's menu without other apps, until Canvas links one", async (t) => {
   const { page } = await openSettings(t, { body: appLink('openhands-app-extras', 'Extras') });
   const labels = () => menuLinks(page).map((link) => link.textContent).slice(4);
