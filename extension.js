@@ -1118,20 +1118,26 @@ function watchAgentStatus(host, loadConversations, checks, onRender) {
     counting() || [...conversations.values()].some((entry) => ACTIVE_STATUSES.has(entry.status));
 
   // The conversation this window shows while it has focus, shared so other
-  // windows following it don't notify you about it. Each check refreshes it,
-  // and other windows ignore it once it's a few checks old, in case this tab
-  // crashed. Blur and leaving the page stop sharing it.
+  // windows following it don't notify you about it. Other windows ignore it
+  // once it's a few checks old, in case this tab crashed, so checks refresh
+  // it when it changes or is half that old, as each write wakes every other
+  // window. Blur and leaving the page stop sharing it.
   let shared = null;
+  const viewingMs = () => 3 * checkMs();
   function shareViewing(leaving = false) {
     const id = !leaving && !disposed && watching() && !away() ? openId : null;
-    if (id) writeJson(VIEWING_KEY, { id, at: Date.now() });
-    else if (shared && readJson(VIEWING_KEY, null)?.id === shared) writeJson(VIEWING_KEY, null);
+    const viewing = readJson(VIEWING_KEY, null);
+    if (id) {
+      if (viewing?.id !== id || !(Date.now() - viewing.at < viewingMs() / 2)) {
+        writeJson(VIEWING_KEY, { id, at: Date.now() });
+      }
+    } else if (shared && viewing?.id === shared) writeJson(VIEWING_KEY, null);
     shared = id;
   }
   const stopViewing = () => shareViewing(true);
   function viewingElsewhere(id) {
     const viewing = readJson(VIEWING_KEY, null);
-    return viewing?.id === id && Date.now() - viewing.at < 3 * checkMs();
+    return viewing?.id === id && Date.now() - viewing.at < viewingMs();
   }
 
   // Coming back to the tab or window clears the badges of ended or paused runs.

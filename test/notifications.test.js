@@ -181,11 +181,23 @@ test('leaves a run to the window you are watching it in', async (t) => {
   assert.equal(page.notifications.length, 0);
 });
 
-test('keeps sharing the run you are watching while checks go on', async (t) => {
+test('keeps sharing the run you are watching while checks go on, without writing at every one', async (t) => {
   const { page } = await watchRun(t);
-  await page.wait(60000);
-  await page.check();
-  assert.deepEqual(viewing(page), { id: A, at: Date.now() });
+  const { setItem } = page.window.Storage.prototype;
+  let writes = 0;
+  page.window.Storage.prototype.setItem = function (key, value) {
+    if (key === VIEWING) writes += 1;
+    return setItem.call(this, key, value);
+  };
+  t.after(() => {
+    page.window.Storage.prototype.setItem = setItem;
+  });
+  for (let check = 0; check < 6; check++) {
+    await page.check();
+    assert.equal(viewing(page).id, A);
+    assert.ok(Date.now() - viewing(page).at < 30000, 'fresh to other windows');
+  }
+  assert.equal(writes, 3, 'every other check');
 });
 
 test('stops sharing the run you are watching when the page goes away', async (t) => {
