@@ -234,12 +234,26 @@ test("doesn't redraw the sidebar as the chat changes", async (t) => {
   assert.equal(searches, 0);
 });
 
-test('keeps asking about the open conversation between the minutes', async (t) => {
-  const { page, host } = await open(t, { path: `/conversations/${dashed(A)}` });
+test('keeps asking about the open conversation between the minutes while it runs', async (t) => {
+  const { page, host } = await open(t, { path: `/conversations/${dashed(A)}`, statuses: { [A]: 'running' } });
   host.updated[A] = LATER;
   await page.wait(10_000);
 
   assert.equal(host.requests.at(-1), `/api/conversations?ids=${A}`);
+  page.navigate('/apps');
+  await page.check();
+  assert.deepEqual(unread(page), [], 'what you saw is read');
+});
+
+test('leaves an idle open conversation to the sweep', async (t) => {
+  const { page, host } = await open(t, { path: `/conversations/${dashed(A)}` });
+  const requests = host.requests.length;
+  await page.wait(10_000);
+  assert.equal(host.requests.length, requests);
+
+  host.updated[A] = LATER;
+  await page.wait(50_000);
+  assert.deepEqual(host.requests.slice(requests), [SWEEP]);
   page.navigate('/apps');
   await page.check();
   assert.deepEqual(unread(page), [], 'what you saw is read');

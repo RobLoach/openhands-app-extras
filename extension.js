@@ -1257,10 +1257,10 @@ const readState = {
 // Server, checked as the page changes and at each check, except while
 // the tab is hidden, when nobody sees the sidebar: it's checked on return.
 // Each conversation's record from the Agent Server holds every LLM call's
-// cost and tokens, so new cards and the open conversation are asked for by
-// id, and the rest are swept at most this often, by asking for the most
-// recently updated conversations, a page at a time, until they're no newer
-// than at the last sweep.
+// cost and tokens, so new cards and the open conversation while it runs are
+// asked for by id, and the rest are swept at most this often, by asking for
+// the most recently updated conversations, a page at a time, until they're
+// no newer than at the last sweep.
 const UNREAD_ALL_MS = 60000;
 const SWEEP_PATH = '/api/conversations/search?sort_order=UPDATED_AT_DESC&limit=10';
 // The most pages one sweep asks for, so it can't page through every
@@ -1283,6 +1283,10 @@ function watchUnread(host, loadConversations, checks) {
   const updated = new Map();
   let sweptAt = -Infinity;
   let sweptTo = -Infinity;
+  // The sidebar conversations last seen running or waiting for you.
+  const going = new Set();
+  const note = (key, info) =>
+    ACTIVE_STATUSES.has(info?.execution_status) ? going.add(key) : going.delete(key);
   // The conversation open when the markers were last drawn, and the ones you
   // left since the last check, with when: what they had then counts as read,
   // though it may not have been fetched while you were there.
@@ -1345,6 +1349,7 @@ function watchUnread(host, loadConversations, checks) {
         const at = Date.parse(info?.updated_at);
         if (Number.isNaN(at)) continue;
         updated.set(conversationKey(info.id), at);
+        note(conversationKey(info.id), info);
         if (at <= sweptTo) older = true;
       }
       // With no time to stop at, e.g. no card had one, one page does.
@@ -1355,10 +1360,12 @@ function watchUnread(host, loadConversations, checks) {
   async function check() {
     if (!active || document.hidden) return;
     const cards = new Set(sidebarConversations().map(({ key }) => key));
-    // The open conversation is always asked about, so what you saw of it is
-    // up to date when you leave it.
+    // The open conversation is asked about while it runs, so what you saw of
+    // it is up to date when you leave it; otherwise the sweep finds it.
     const open = openConversationId();
-    const keys = [...cards].filter((key) => !updated.has(key) || key === open || left.has(key));
+    const keys = [...cards].filter(
+      (key) => !updated.has(key) || (key === open && going.has(key)) || left.has(key),
+    );
     const startedAt = Date.now();
     // Asking for every card counts as a sweep.
     const all = keys.length === cards.size;
@@ -1373,12 +1380,14 @@ function watchUnread(host, loadConversations, checks) {
         infos.forEach((info, index) => {
           const at = Date.parse(info?.updated_at);
           updated.set(keys[index], Number.isNaN(at) ? -Infinity : at);
+          note(keys[index], info);
         });
       }
       if (sweepDue) await sweep();
       // Only a check that got through counts as a sweep.
       if (all || sweepDue) {
         for (const key of updated.keys()) if (!cards.has(key)) updated.delete(key);
+        for (const key of going) if (!cards.has(key)) going.delete(key);
         sweptAt = startedAt;
         sweptTo = Math.max(...updated.values());
       }
