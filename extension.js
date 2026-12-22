@@ -2930,7 +2930,10 @@ function navLink(host, path, label, icon, active) {
   );
   link.setAttribute(OWN_ATTR, '');
   if (active) link.setAttribute('aria-current', 'page');
-  link.innerHTML = `<span class="shrink-0 flex items-center justify-center">${icon}</span><span class="truncate"></span>`;
+  // Another app's icon is its own node, copied rather than parsed again.
+  const own = typeof icon === 'string';
+  link.innerHTML = `<span class="shrink-0 flex items-center justify-center">${own ? icon : ''}</span><span class="truncate"></span>`;
+  if (!own) link.firstElementChild.append(icon);
   link.lastElementChild.textContent = label;
   return link;
 }
@@ -2945,7 +2948,7 @@ function otherAppPages(name) {
     const icon = link.querySelector('svg')?.cloneNode(true);
     icon?.setAttribute('width', '16');
     icon?.setAttribute('height', '16');
-    pages.set(path, [path, link.textContent.trim(), icon?.outerHTML ?? NAV_ICONS.apps]);
+    pages.set(path, [path, link.textContent.trim(), icon ?? NAV_ICONS.apps]);
   }
   return [...pages.values()];
 }
@@ -3047,8 +3050,9 @@ function settingsPage(host, onChange) {
   function listOtherApps() {
     if (!menu) return;
     const pages = otherAppPages(host.extension.name);
-    if (JSON.stringify(pages) === otherApps) return;
-    otherApps = JSON.stringify(pages);
+    const listed = JSON.stringify(pages, (key, value) => value?.outerHTML ?? value);
+    if (listed === otherApps) return;
+    otherApps = listed;
     menu.querySelectorAll('[data-extras-app]').forEach((link) => link.remove());
     for (const [path, label, icon] of pages) {
       const link = navLink(host, path, label, icon, false);
